@@ -69,3 +69,61 @@ export const loveReasons = [
 export const SPOTIFY_PLAYLIST_URL = 'https://open.spotify.com/playlist/09LCgdWhzO625JdykPtQKu?si=3b0bf90f286e4790'
 export const beIntehaa = { title: 'Be Intehaa', artist: 'Race 2', src: '/music/be-intehaa.mp3' }
 export const dhireDhire = { title: 'Dhire Dhire Chal Re Samaya', artist: 'Chocolate', src: '/music/dhire-dhire.mp3' }
+
+// ---------------------------------------------------------------------------
+// "How much I like you" section
+// ---------------------------------------------------------------------------
+export const smilePhoto = '/photos/gallery-08.png'
+
+export const loveNotes = {
+  smile:
+    "Your smile is my favourite thing in the whole world. It makes all the noise in my head go quiet. One smile from you and suddenly everything feels okay — honestly, I'd do anything just to see it one more time.",
+  day:
+    "It doesn't matter how long or tiring my day was. The moment I start talking to you, it turns into a good day. You're the best part of every single one of them.",
+  morning:
+    "My mornings don't really start with the alarm. They start when your 'good morning' lights up my phone. After that I'm smiling at the screen like an idiot, and the whole day feels softer.",
+}
+
+// Little messages revealed letter by letter, with an original quote after each one.
+export const loveMessages = [
+  {
+    title: 'I look forward to us',
+    text: "Somewhere in the middle of every day, I catch myself waiting for our next conversation. Not for anything big. Just to hear about your day and tell you about mine.",
+    quote: 'Some people feel like home. You feel like my favourite part of the day.',
+  },
+  {
+    title: 'The smallest things',
+    text: "A reply from you, a silly sticker, one 'hmm' — that's genuinely all it takes. Even the tiniest moment with you somehow makes me smile.",
+    quote: "I never knew a notification could feel like sunshine, until it had your name on it.",
+  },
+  {
+    title: 'How special you are',
+    text: "You're kind in a way that's rare, and beautiful in a way you don't even notice. I just want you to know that someone thinks you're truly special.",
+    quote: 'Of all the little things that make my life better, you are the loveliest.',
+  },
+]
+
+export const romanticQuotes = [
+  { text: 'Tumhari ek muskurahat, aur meri poori duniya roshan ho jaati hai.', by: 'from me, for you' },
+  { text: 'Of all the conversations I have in a day, the one with you is always my favourite.', by: 'from me, for you' },
+  { text: "I don't need a perfect day. I just need a few minutes of you in it.", by: 'from me, for you' },
+  { text: 'Your smile is the kind of beautiful that stays with me long after the conversation ends.', by: 'from me, for you' },
+  { text: 'Mornings used to be ordinary. Then they started with you.', by: 'from me, for you' },
+]
+
+// ---------------------------------------------------------------------------
+// Games. To add more photos: drop the file in public/photos/ and add an entry.
+// ---------------------------------------------------------------------------
+export const scratchCards = [
+  { src: '/photos/jitisha-photo.png', hint: 'the prettiest girl', message: 'That little look of yours, my favourite thing to see ♡' },
+  { src: '/photos/gallery-08.png', hint: 'a smile I adore', message: 'The smile that fixes my worst days ♡' },
+  { src: '/photos/portrait-03.png', hint: 'my favourite view', message: 'Prettier than every sunrise ☀︎' },
+]
+
+export const puzzlePhotos = [
+  { src: '/photos/jitisha-photo2.jpg', label: 'In red' },
+  { src: '/photos/hero-photo.png', label: 'Café smile' },
+  { src: '/photos/portrait-04.png', label: 'Evening glow' },
+  { src: '/photos/gallery-09.png', label: 'By the tree' },
+  { src: '/photos/portrait-02.png', label: 'Pure magic' },
+]

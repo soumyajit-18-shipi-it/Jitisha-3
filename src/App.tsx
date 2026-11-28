@@ -6,6 +6,13 @@ import { CupidHeartArrowLoader } from './components/CupidHeartArrowLoader'
 import { FloatingPetalsCanvas } from './components/FloatingPetalsCanvas'
 import { UnfoldingLoveLetter } from './components/UnfoldingLoveLetter'
 import { BloomingRoseSurprise } from './components/BloomingRoseSurprise'
+import { FlowerDefs } from './components/flowers'
+import { LoveNotesSection } from './components/LoveNotesSection'
+import { LoveJourney, scrollToJourneyPoint } from './components/LoveJourney'
+import { useSiteAnimations } from './components/useSiteAnimations'
+import { ScratchRevealSection } from './components/ScratchReveal'
+import { PhotoPuzzle } from './components/PhotoPuzzle'
+import { FinalFlourish } from './components/FinalFlourish'
 
 interface HeartParticle {
   id: number
@@ -108,7 +115,7 @@ function MessageBoxDiagram({ variant = 0 }: { variant?: number }) {
           <path d="M76 52 L55 35" stroke="#d892a2" strokeWidth="1.2" strokeLinecap="round" />
 
           {/* Top folded triangular flap */}
-          <path d="M20 14 L48 35 L76 14 Z" fill={`url(#flapGrad-${variant})`} stroke="#c87687" strokeWidth="1.5" strokeLinejoin="round" />
+          <path className="envelope-flap" d="M20 14 L48 35 L76 14 Z" fill={`url(#flapGrad-${variant})`} stroke="#c87687" strokeWidth="1.5" strokeLinejoin="round" />
           <path d="M24 15 L48 33 L72 15" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" opacity="0.7" />
 
           {/* Dimensional Heart Wax Seal at Center */}
@@ -143,13 +150,35 @@ function App() {
   const [hugMessage, setHugMessage] = useState('')
   const [siteReady, setSiteReady] = useState(false)
   const [loaderActive, setLoaderActive] = useState(true)
+  const [bloomed, setBloomed] = useState(false)
+  const [inIntro, setInIntro] = useState(true)
+  const [introLocked, setIntroLocked] = useState(true)
   const beAudioRef = useRef<HTMLAudioElement>(null)
   const dhireAudioRef = useRef<HTMLAudioElement>(null)
+  const mainRef = useRef<HTMLElement>(null)
+  useSiteAnimations(mainRef)
 
+  // The intro journey always starts from the top, whatever the browser remembers.
   useEffect(() => {
-    const onScroll = () => setNavSolid(window.scrollY > 40)
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+    if (!window.location.hash) window.scrollTo(0, 0)
+  }, [])
+
+  // The nav stays out of the way during the scroll-driven intro and returns with the main site.
+  useEffect(() => {
+    const onScroll = () => {
+      const home = document.getElementById('home')
+      const homeTop = home ? home.getBoundingClientRect().top + window.scrollY : 0
+      setInIntro(window.scrollY < homeTop - 90)
+      setNavSolid(window.scrollY > homeTop + 40)
+    }
+    onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
   }, [])
 
   // Floating tap/click heart particles
@@ -160,7 +189,7 @@ function App() {
     const handlePointerDown = (e: MouseEvent) => {
       // Don't spawn if clicking inside close buttons or modals
       const target = e.target as HTMLElement
-      if (target.closest('.close, .drawer-close, input, textarea')) return
+      if (target.closest('.close, .drawer-close, input, textarea, .no-tap-hearts')) return
 
       const newParticle: HeartParticle = {
         id: Date.now() + Math.random(),
@@ -182,20 +211,46 @@ function App() {
     return () => window.removeEventListener('click', handlePointerDown)
   }, [])
 
-  // Lock body scroll when mobile menu or modal is open
+  // One place for every scroll lock: the Cupid opening (until the flowers have burst out of the
+  // heart) and any open menu or modal. The opening also blocks wheel, trackpad, touch and keyboard
+  // scrolling outright, so nothing below can be revealed early.
   useEffect(() => {
-    if (menuOpen || letter !== null || photo !== null) {
-      document.body.style.overflow = 'hidden'
-      document.body.style.touchAction = 'none'
-    } else {
-      document.body.style.overflow = ''
-      document.body.style.touchAction = ''
+    const intro = introLocked
+    if (!intro && !menuOpen && letter === null && photo === null) return
+    const html = document.documentElement
+    const body = document.body
+    html.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    body.style.touchAction = 'none'
+
+    const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End'])
+    const block = (e: Event) => e.preventDefault()
+    const onKey = (e: KeyboardEvent) => {
+      if (!SCROLL_KEYS.has(e.key)) return
+      if ((e.target as HTMLElement).closest('button, a, input, textarea, select, [contenteditable]')) return
+      e.preventDefault()
+    }
+    const keepTop = () => {
+      if (!window.location.hash) window.scrollTo(0, 0)
+    }
+    if (intro) {
+      window.addEventListener('wheel', block, { passive: false })
+      window.addEventListener('touchmove', block, { passive: false })
+      window.addEventListener('keydown', onKey)
+      window.addEventListener('resize', keepTop)
     }
     return () => {
-      document.body.style.overflow = ''
-      document.body.style.touchAction = ''
+      html.style.overflow = ''
+      body.style.overflow = ''
+      body.style.touchAction = ''
+      if (intro) {
+        window.removeEventListener('wheel', block)
+        window.removeEventListener('touchmove', block)
+        window.removeEventListener('keydown', onKey)
+        window.removeEventListener('resize', keepTop)
+      }
     }
-  }, [menuOpen, letter, photo])
+  }, [introLocked, menuOpen, letter, photo])
 
   useEffect(() => {
     if (beAudioRef.current) beAudioRef.current.volume = volume
@@ -283,6 +338,8 @@ function App() {
 
   const scrollTo = (id: string) => {
     setMenuOpen(false)
+    // The love tree lives inside the pinned intro: jump to the moment it is fully grown.
+    if (id === 'love-tree' && scrollToJourneyPoint('tree')) return
     const element = document.getElementById(id)
     if (element) {
       const navOffset = 70
@@ -303,22 +360,32 @@ function App() {
 
   const navItems = [
     { label: 'About Her', id: 'letter', icon: '💌' },
+    { label: 'How I Feel', id: 'feelings', icon: '💗' },
+    { label: 'Love Tree', id: 'love-tree', icon: '🌳' },
     { label: 'Her Little World', id: 'world', icon: '🌸' },
     { label: 'Dream With You', id: 'dreams', icon: '✨' },
     { label: 'Our Gallery', id: 'gallery', icon: '📷' },
+    { label: 'Play', id: 'scratch', icon: '🎮' },
     { label: 'Little Surprises', id: 'surprises', icon: '🎁' },
   ]
 
   return (
     <div className="site">
+      {/* Shared rose / lily gradients used by every flower on the page */}
+      <FlowerDefs />
+
       {/* Romantic Cupid Heart-and-Arrow Intro Loader */}
       {loaderActive && (
         <CupidHeartArrowLoader
+          onBloom={() => {
+            setBloomed(true)
+            // unlock once the roses and lilies have finished filling the screen
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            window.setTimeout(() => setIntroLocked(false), reduce ? 400 : 2400)
+          }}
           onComplete={() => {
             setSiteReady(true)
             setLoaderActive(false)
-            document.body.style.overflow = ''
-            document.body.style.touchAction = ''
           }}
         />
       )}
@@ -349,7 +416,7 @@ function App() {
       <audio ref={dhireAudioRef} src={dhireDhire.src} aria-label="Dhire Dhire audio" onTimeUpdate={e => setDhireProgress(e.currentTarget.duration ? e.currentTarget.currentTime / e.currentTarget.duration * 100 : 0)} onEnded={() => { setDhirePlaying(false); setDhireProgress(0) }} />
 
       {/* Main Navbar */}
-      <nav className={navSolid ? 'nav solid' : 'nav'}>
+      <nav className={`${navSolid ? 'nav solid' : 'nav'}${inIntro ? ' in-intro' : ''}`}>
         <button className="brand" onClick={() => scrollTo('home')} aria-label="Scroll to home">
           For You <span>♡</span>
         </button>
@@ -474,8 +541,11 @@ function App() {
         )}
       </AnimatePresence>
 
-      <main>
-        {/* Hero Section */}
+      <main ref={mainRef}>
+        {/* Scroll-driven intro: flowers -> the love tree -> the enchanted garden */}
+        <LoveJourney bloomed={bloomed} />
+
+        {/* Hero Section: where the original website begins */}
         <section id="home" className="hero">
           <div className="hero-wash" />
           <div className="petals" aria-hidden="true"><i>✦</i><i>♡</i><i>✦</i><i>·</i></div>
@@ -483,27 +553,31 @@ function App() {
             <motion.div
               className="hero-copy"
               initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.8, delay: 0.15 }}
             >
               <motion.span
                 className="eyebrow"
                 initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
                 transition={{ duration: 0.6, delay: 0.25 }}
               >
                 For the girl who makes my world brighter...
               </motion.span>
               <motion.h1
                 initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
                 transition={{ duration: 0.85, delay: 0.4 }}
               >
                 Jitisha <em>♡</em>
               </motion.h1>
               <motion.p
                 initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: true }}
                 transition={{ duration: 0.7, delay: 0.6 }}
               >
                 A little corner of the internet, made with a whole lot of love.
@@ -516,7 +590,8 @@ function App() {
             <motion.div
               className="hero-polaroid"
               initial={{ opacity: 0, scale: 0.93, rotate: -2 }}
-              animate={{ opacity: 1, scale: 1, rotate: -1.5 }}
+              whileInView={{ opacity: 1, scale: 1, rotate: -1.5 }}
+              viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.9, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
             >
               <img src={personalPhotos[0].src} alt={personalPhotos[0].alt} />
@@ -567,6 +642,9 @@ function App() {
             </div>
           </motion.div>
         </section>
+
+        {/* How much I like you: love meter, smile / day / morning, messages & quotes */}
+        <LoveNotesSection />
 
         {/* Her Little World & Favourites Section */}
         <section id="world" className="world section-pad">
@@ -703,6 +781,10 @@ function App() {
           </div>
         </section>
 
+        {/* Games with her photos */}
+        <ScratchRevealSection />
+        <PhotoPuzzle />
+
         {/* Music Player Section */}
         <section className="music-section section-pad">
           <SectionTitle eyebrow="A little music for you" title="Songs That Feel Like You ♡" copy="Some feelings sound better as songs." />
@@ -786,7 +868,7 @@ function App() {
             </div>
             <div className={`love-jar-text ${noteFlip ? 'flipping' : ''}`}>
               <span className="quote-glyph">“</span>
-              <p>{loveReasons[reasonIndex]}</p>
+              <p key={reasonIndex} className="love-jar-line">{loveReasons[reasonIndex]}</p>
               <span className="quote-glyph end">”</span>
             </div>
             <div className="love-jar-actions">
@@ -850,6 +932,7 @@ function App() {
         {/* Final Ending Section */}
         <section className="final">
           <div className="final-overlay" />
+          <FinalFlourish />
           <motion.div
             className="final-copy"
             initial={{ opacity: 0, y: 30 }}
@@ -879,12 +962,6 @@ function App() {
           </motion.div>
         </section>
       </main>
-
-      {/* Footer */}
-      <footer>
-        <span className="footer-title">A little world of you ♡</span>
-        <span className="footer-sub">made with intention, affection & a little magic</span>
-      </footer>
 
       {/* Interactive Letter Modal */}
       <AnimatePresence>
